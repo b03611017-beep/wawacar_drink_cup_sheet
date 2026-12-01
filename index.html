@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎾 Tennis King & Loser</title>
+
+<style>
+:root{
+    --blue:#1976d2;
+    --red:#d32f2f;
+    --gold:#ffb300;
+    --bg:#f4f6f9;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+.card{
+    background:#fff;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+
+h1,h2{
+    text-align:center;
+    margin-top:0;
+}
+
+.players{
+    display:grid;
+    gap:10px;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+}
+
+.players input{
+    padding:10px;
+    font-size:16px;
+}
+
+.rest-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:10px;
+    margin-top:10px;
+}
+
+button{
+    width:100%;
+    border:none;
+    border-radius:10px;
+    padding:12px;
+    color:white;
+    cursor:pointer;
+    font-size:18px;
+    margin-top:10px;
+}
+
+.primary{
+    background:var(--blue);
+}
+
+.danger{
+    background:var(--red);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    background:var(--blue);
+    color:white;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+
+.mapping{
+    margin-top:15px;
+    text-align:center;
+    font-weight:bold;
+    font-size:18px;
+}
+
+select{
+    padding:6px;
+    font-size:16px;
+    width:60px;
+}
+
+.rank1{
+    background:#fff9c4;
+}
+
+.rank2{
+    background:#eeeeee;
+}
+
+.rank3{
+    background:#ffe0b2;
+}
+
+.mvp{
+    font-size:32px;
+    text-align:center;
+    color:var(--gold);
+    font-weight:bold;
+}
+
+.loser{
+    margin-top:20px;
+    padding:25px;
+    border-radius:15px;
+    color:white;
+    text-align:center;
+    background:linear-gradient(
+      135deg,
+      #cf0000,
+      #ff5722,
+      #ff9800
+    );
+    animation: glow 1s infinite alternate;
+}
+
+.hidden{
+    display:none;
+}
+
+@keyframes glow{
+    from{
+        box-shadow:0 0 10px orange;
+    }
+    to{
+        box-shadow:0 0 30px red;
+    }
+}
+
+@media(max-width:768px){
+
+body{
+    padding:10px;
+}
+
+table{
+    font-size:12px;
+}
+
+select{
+    width:52px;
+}
+
+button{
+    font-size:16px;
+}
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<h1>🎾 娃娃車飲料盃 </h1>
+
+<div class="players">
+<input id="p1" value="JM">
+<input id="p2" value="WH">
+<input id="p3" value="YJ">
+<input id="p4" value="KMA">
+<input id="p5" value="ROCK">
+</div>
+
+<h3>第一場休息者</h3>
+
+<div class="rest-grid">
+<label><input type="radio" name="rest" value="0"> JM</label>
+<label><input type="radio" name="rest" value="1"> WH</label>
+<label><input type="radio" name="rest" value="2"> YJ</label>
+<label><input type="radio" name="rest" value="3"> KMA</label>
+<label><input type="radio" name="rest" value="4" checked> ROCK</label>
+</div>
+
+<button class="primary" onclick="generateSchedule()">
+🎲 產生賽程
+</button>
+
+<div id="mapping"></div>
+
+</div>
+
+<div id="scheduleCard" class="card hidden">
+<h2>🎾 賽程</h2>
+<div id="scheduleArea"></div>
+
+<button class="danger" onclick="showLoser()">
+🔥 產生爐主
+</button>
+
+</div>
+
+<div id="rankingCard" class="card hidden">
+<h2>🏆 排名</h2>
+<div id="rankingArea"></div>
+</div>
+
+<div id="resultArea"></div>
+
+</div>
+
+<script>
+
+const TEMPLATE=[
+{rest:4,t1:[0,1],t2:[2,3]},
+{rest:3,t1:[0,2],t2:[1,4]},
+{rest:2,t1:[0,4],t2:[1,3]},
+{rest:1,t1:[0,3],t2:[2,4]},
+{rest:0,t1:[1,2],t2:[3,4]}
+];
+
+let abcde=[];
+let standings={};
+
+function shuffle(arr){
+
+let a=[...arr];
+
+for(let i=a.length-1;i>0;i--){
+
+let j=Math.floor(Math.random()*(i+1));
+
+[a[i],a[j]]=[a[j],a[i]];
+}
+
+return a;
+}
+
+function buildScoreOptions(){
+
+let html='<option value="">-</option>';
+
+for(let i=0;i<=7;i++){
+
+html+=`<option value="${i}">${i}</option>`;
+}
+
+return html;
+}
+
+function generateSchedule(){
+
+alert("generateSchedule");
+const players=[
+p1.value.trim()||"JM",
+p2.value.trim()||"WH",
+p3.value.trim()||"YJ",
+p4.value.trim()||"KMA",
+p5.value.trim()||"ROCK"
+];
+
+const firstRest=
+parseInt(
+document.querySelector(
+'input[name="rest"]:checked'
+).value
+);
+
+const restPlayer=players[firstRest];
+
+const remain=
+players.filter((_,i)=>i!==firstRest);
+
+const randomPlayers=
+shuffle(remain);
+
+abcde=[
+randomPlayers[0],
+randomPlayers[1],
+randomPlayers[2],
+randomPlayers[3],
+restPlayer
+];
+
+standings={};
+
+abcde.forEach(p=>{
+
+standings[p]={
+score:0,
+win:0,
+loss:0
+};
+
+});
+
+document.getElementById("mapping").innerHTML=`
+<div class="mapping">
+A=${abcde[0]}　
+B=${abcde[1]}　
+C=${abcde[2]}　
+D=${abcde[3]}　
+E=${abcde[4]}
+</div>
+`;
+
+buildSchedule();
+
+document
+.getElementById("scheduleCard")
+.classList.remove("hidden");
+document
+.getElementById("rankingCard")
+.classList.remove("hidden");
+
+updateRanking();
+
+document
+.getElementById("resultArea")
+.innerHTML="";
+}
+
+function buildSchedule(){
+
+let html=`
+<table>
+<tr>
+<th>場次</th>
+<th>休息</th>
+<th>隊伍1</th>
+<th>比分</th>
+<th>隊伍2</th>
+</tr>
+`;
+
+for(let i=0;i<5;i++){
+
+const s=TEMPLATE[i];
+
+html+=`
+<tr>
+
+<td>${i+1}</td>
+
+<td>
+${abcde[s.rest]}
+</td>
+
+<td>
+${abcde[s.t1[0]]}<br>
+${abcde[s.t1[1]]}
+</td>
+
+<td>
+
+<select id="s1_${i}" onchange="updateRanking()">
+
+${buildScoreOptions()}
+
+</select>
+
+:
+
+<select id="s2_${i}" onchange="updateRanking()">
+
+${buildScoreOptions()}
+
+</select>
+
+</td>
+
+<td>
+${abcde[s.t2[0]]}<br>
+${abcde[s.t2[1]]}
+</td>
+
+</tr>
+`;
+}
+
+html+=`</table>`;
+
+document
+.getElementById("scheduleArea")
+.innerHTML=html;
+}
+
+function updateRanking(){
+
+Object.keys(standings).forEach(player=>{
+
+standings[player]={
+score:0,
+win:0,
+loss:0
+};
+
+});
+
+for(let i=0;i<5;i++){
+
+const score1=
+document.getElementById(`s1_${i}`);
+
+const score2=
+document.getElementById(`s2_${i}`);
+
+if(!score1 || !score2) continue;
+
+if(score1.value==="" || score2.value==="")
+continue;
+
+const a=parseInt(score1.value);
+const b=parseInt(score2.value);
+
+const diff=a-b;
+
+const s=TEMPLATE[i];
+
+const team1=[
+abcde[s.t1[0]],
+abcde[s.t1[1]]
+];
+
+const team2=[
+abcde[s.t2[0]],
+abcde[s.t2[1]]
+];
+
+team1.forEach(p=>{
+
+standings[p].score+=diff;
+
+if(diff>0) standings[p].win++;
+if(diff<0) standings[p].loss++;
+
+});
+
+team2.forEach(p=>{
+
+standings[p].score-=diff;
+
+if(diff<0) standings[p].win++;
+if(diff>0) standings[p].loss++;
+
+});
+
+}
+
+renderRanking();
+}
+
+function getRankData(){
+
+return Object.entries(standings)
+.sort((a,b)=>{
+
+if(b[1].score!==a[1].score){
+return b[1].score-a[1].score;
+}
+
+if(b[1].win!==a[1].win){
+return b[1].win-a[1].win;
+}
+
+return a[1].loss-b[1].loss;
+
+});
+
+}
+
+function renderRanking(){
+
+const rank=getRankData();
+
+let html=`
+<table>
+
+<tr>
+<th>排名</th>
+<th>球員</th>
+<th>積分</th>
+<th>W</th>
+<th>L</th>
+</tr>
+`;
+
+rank.forEach((r,index)=>{
+
+let cls="";
+
+if(index===0) cls="rank1";
+if(index===1) cls="rank2";
+if(index===2) cls="rank3";
+
+html+=`
+<tr class="${cls}">
+<td>${index+1}</td>
+<td>${r[0]}</td>
+<td>${r[1].score}</td>
+<td>${r[1].win}</td>
+<td>${r[1].loss}</td>
+</tr>
+`;
+
+});
+
+html+=`</table>`;
+
+document
+.getElementById("rankingArea")
+.innerHTML=html;
+
+}
+
+function showLoser(){
+
+updateRanking();
+
+const rank=getRankData();
+
+const minScore=
+Math.min(
+...rank.map(
+r=>r[1].score
+)
+);
+
+const scoreCandidates=
+rank.filter(
+r=>r[1].score===minScore
+);
+
+const maxLoss=
+Math.max(
+...scoreCandidates.map(
+r=>r[1].loss
+)
+);
+
+const losers=
+scoreCandidates.filter(
+r=>r[1].loss===maxLoss
+);
+
+let title="";
+
+if(losers.length===1){
+
+title="🔥 本次爐主 🔥";
+
+}else if(losers.length===2){
+
+title="🔥🔥 本次雙爐主 🔥🔥";
+
+}else if(losers.length===3){
+
+title="🔥🔥🔥 本次三爐神 🔥🔥🔥";
+
+}else if(losers.length===4){
+
+title="🌋🌋🌋 本次爐海 🌋🌋🌋";
+
+}else{
+
+title="🔥🔥🔥 全員爐主 🔥🔥🔥";
+
+}
+
+let loserHtml="";
+
+losers.forEach(l=>{
+
+loserHtml+=`
+
+<div style="
+font-size:42px;
+font-weight:bold;
+margin-top:12px;
+">
+🐔 ${l[0]} 🐔
+</div>
+
+<div style="
+font-size:22px;
+margin-top:8px;
+">
+積分：${l[1].score}
+</div>
+
+<div style="
+font-size:22px;
+">
+戰績：${l[1].win}W-${l[1].loss}L
+</div>
+
+`;
+
+});
+
+document
+.getElementById("resultArea")
+.innerHTML=`
+
+<div class="card">
+
+<div class="mvp">
+
+🏆 MVP 🏆
+
+<br><br>
+
+${rank[0][0]}
+
+<br>
+
+積分：${rank[0][1].score}
+
+<br>
+
+戰績：
+
+${rank[0][1].win}W
+-
+${rank[0][1].loss}L
+
+</div>
+
+</div>
+
+<div class="loser">
+
+<h2>${title}</h2>
+
+${loserHtml}
+
+<div style="
+font-size:30px;
+margin-top:20px;
+font-weight:bold;
+">
+🥵 烤熟程度 100%
+</div>
+
+<div style="
+font-size:20px;
+margin-top:12px;
+">
+下次請加油 🎾
+</div>
+
+</div>
+
+`;
+
+}
+
+window.addEventListener(
+    "load",
+    function(){
+
+        generateSchedule();
+
+    }
+);
+
+</script>
+
+</body>
+</html>
